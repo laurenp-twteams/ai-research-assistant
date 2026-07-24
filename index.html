@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Research Console</title>
+<style>
+  :root{
+    --paper:#FAFAF9;
+    --panel:#FFFFFF;
+    --ink:#1E2328;
+    --ink-soft:#565F68;
+    --steel:#3B5978;
+    --brass:#A9793B;
+    --line:#DEDBD2;
+    --line-soft:#ECEAE3;
+    --error:#9B3B3B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:760px;
+    margin:0 auto;
+    padding:40px 24px 80px;
+  }
+  .eyebrow{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin:0 0 8px;
+  }
+  h1{
+    font-family:Georgia,"Iowan Old Style",Charter,serif;
+    font-weight:600;
+    font-size:28px;
+    margin:0 0 6px;
+    color:var(--ink);
+  }
+  .subhead{
+    color:var(--ink-soft);
+    font-size:14px;
+    margin:0 0 32px;
+    line-height:1.5;
+    max-width:560px;
+  }
+
+  .query-panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:16px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .query-panel input{
+    flex:1;
+    border:none;
+    outline:none;
+    font-size:15px;
+    font-family:inherit;
+    color:var(--ink);
+    background:transparent;
+    padding:8px 4px;
+  }
+  .query-panel input::placeholder{color:#A6ACB2;}
+  .query-panel button{
+    background:var(--steel);
+    color:#fff;
+    border:none;
+    border-radius:3px;
+    padding:10px 18px;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    font-family:inherit;
+    transition:background .15s ease;
+    white-space:nowrap;
+  }
+  .query-panel button:hover:not(:disabled){background:#2E4864;}
+  .query-panel button:disabled{background:#B7C0C8;cursor:default;}
+
+  .hint{
+    font-size:12px;
+    color:#8B929A;
+    margin:10px 2px 0;
+  }
+
+  .status{
+    margin-top:18px;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    display:none;
+    align-items:center;
+    gap:8px;
+  }
+  .status.active{display:flex;}
+  .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--brass);
+    animation:pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:.3;}50%{opacity:1;}}
+
+  .error-box{
+    margin-top:18px;
+    border:1px solid #E6C9C9;
+    background:#FBF3F3;
+    color:var(--error);
+    padding:12px 14px;
+    border-radius:4px;
+    font-size:13px;
+    display:none;
+  }
+  .error-box.active{display:block;}
+
+  .result{
+    margin-top:28px;
+    display:none;
+  }
+  .result.active{display:block;}
+
+  .ref-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:10px;
+  }
+  .ref-id{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    color:var(--brass);
+  }
+  .ref-question{
+    font-family:Georgia,"Iowan Old Style",Charter,serif;
+    font-size:18px;
+    font-weight:600;
+    margin:4px 0 0;
+    line-height:1.35;
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px 22px;
+  }
+  .card + .card{margin-top:14px;}
+  .section-label{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:10.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:#9AA0A6;
+    margin:0 0 10px;
+  }
+  .summary-text{
+    font-size:14.5px;
+    line-height:1.6;
+    margin:0;
+    color:var(--ink);
+  }
+  .points{
+    margin:0;
+    padding-left:18px;
+  }
+  .points li{
+    font-size:14px;
+    line-height:1.55;
+    margin-bottom:7px;
+    color:var(--ink);
+  }
+  .points li:last-child{margin-bottom:0;}
+  .sources{
+    list-style:none;
+    margin:0;
+    padding:0;
+  }
+  .sources li{
+    padding:9px 0;
+    border-top:1px solid var(--line-soft);
+    font-size:13px;
+  }
+  .sources li:first-child{border-top:none;padding-top:0;}
+  .sources a{
+    color:var(--steel);
+    text-decoration:none;
+    font-weight:600;
+  }
+  .sources a:hover{text-decoration:underline;}
+  .sources .domain{
+    display:block;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;
+    color:#9AA0A6;
+    margin-top:2px;
+  }
+
+  .log-section{
+    margin-top:56px;
+    border-top:1px solid var(--line);
+    padding-top:20px;
+  }
+  .log-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:14px;
+  }
+  .log-title{
+    font-family:Georgia,"Iowan Old Style",Charter,serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0;
+  }
+  .log-count{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;
+    color:#9AA0A6;
+  }
+  .export-btn{
+    background:transparent;
+    color:var(--steel);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:5px 10px;
+    font-size:11.5px;
+    font-weight:600;
+    font-family:inherit;
+    cursor:pointer;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .export-btn:hover:not(:disabled){background:var(--line-soft);border-color:#C7C3B8;}
+  .export-btn:disabled{color:#B7BDC3;cursor:default;}
+  .log-empty{
+    font-size:13px;
+    color:#9AA0A6;
+    padding:12px 0;
+  }
+  .log-entry{
+    display:flex;
+    gap:14px;
+    padding:12px 4px;
+    border-top:1px solid var(--line-soft);
+    cursor:pointer;
+  }
+  .log-entry:first-child{border-top:none;}
+  .log-entry:hover .log-q{color:var(--steel);}
+  .log-id{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;
+    color:var(--brass);
+    padding-top:2px;
+    flex-shrink:0;
+    width:56px;
+  }
+  .log-body{flex:1;min-width:0;}
+  .log-q{
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink);
+    margin:0 0 3px;
+  }
+  .log-s{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:0;
+    line-height:1.45;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .log-time{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:10.5px;
+    color:#B0B5BA;
+    margin-top:4px;
+  }
+
+  .modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(30,35,40,0.45);
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    z-index:100;
+  }
+  .modal-overlay.active{display:flex;}
+  .modal-box{
+    background:var(--panel);
+    border-radius:6px;
+    max-width:600px;
+    width:100%;
+    max-height:80vh;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 12px 32px rgba(0,0,0,0.18);
+  }
+  .modal-head{
+    padding:16px 20px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .modal-head p{
+    margin:0;
+    font-family:Georgia,"Iowan Old Style",Charter,serif;
+    font-size:15px;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .modal-head span{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:2px;
+    display:block;
+  }
+  .modal-close{
+    background:transparent;
+    border:none;
+    color:var(--ink-soft);
+    font-size:13px;
+    cursor:pointer;
+    font-family:inherit;
+    padding:4px 8px;
+  }
+  .modal-close:hover{color:var(--ink);}
+  .modal-body{
+    padding:16px 20px;
+    overflow-y:auto;
+  }
+  .modal-textarea{
+    width:100%;
+    min-height:280px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:12px;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:12px;
+    line-height:1.5;
+    color:var(--ink);
+    resize:vertical;
+  }
+  .modal-foot{
+    padding:12px 20px 18px;
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Research Console</p>
+  <h1>Staff Training &amp; Installation Research</h1>
+  <p class="subhead">Search for teaching methods, training material design, and installation best practices for correctional facility deployments. Each answer is sourced live and added to the log below, saved automatically so it carries over between sessions.</p>
+
+  <div class="query-panel">
+    <input id="q-input" type="text" placeholder="e.g. best formats for training corrections officers on new software" autocomplete="off">
+    <button id="q-submit">Research</button>
+  </div>
+  <p class="hint">Press Enter or select Research to search. Answers are generated from live web results. Use Copy for Chat to bring past research into a Claude conversation.</p>
+
+  <div class="status" id="status">
+    <span class="dot"></span>
+    <span id="status-text">Searching sources...</span>
+  </div>
+
+  <div class="error-box" id="error-box"></div>
+
+  <div class="result" id="result">
+    <div class="ref-row">
+      <span class="ref-id" id="ref-id">REF-000</span>
+    </div>
+    <p class="ref-question" id="ref-question"></p>
+
+    <div style="margin-top:14px;">
+      <div class="card">
+        <p class="section-label">Summary</p>
+        <p class="summary-text" id="out-summary"></p>
+      </div>
+      <div class="card">
+        <p class="section-label">Key Points</p>
+        <ul class="points" id="out-points"></ul>
+      </div>
+      <div class="card">
+        <p class="section-label">Sources</p>
+        <ul class="sources" id="out-sources"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-section">
+    <div class="log-header">
+      <p class="log-title">Research Log</p>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="log-count" id="log-count">0 entries</span>
+        <button id="clear-btn" class="export-btn">Clear Log</button>
+        <button id="copy-btn" class="export-btn">Copy for Chat</button>
+        <button id="export-btn" class="export-btn">Export to Word</button>
+      </div>
+    </div>
+    <div id="log-list">
+      <p class="log-empty" id="log-empty">No research logged yet. Submitted questions are saved here automatically and will still be here next time you open this.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <p>Research Log Text</p>
+        <span id="modal-status">Select all and copy, then paste into your chat with Claude.</span>
+      </div>
+      <button class="modal-close" id="modal-close">Close</button>
+    </div>
+    <div class="modal-body">
+      <textarea class="modal-textarea" id="modal-textarea" readonly></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="export-btn" id="modal-copy-btn">Copy Text</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = { log: [] };
+
+  const input = document.getElementById('q-input');
+  const submitBtn = document.getElementById('q-submit');
+  const statusEl = document.getElementById('status');
+  const statusText = document.getElementById('status-text');
+  const errorBox = document.getElementById('error-box');
+  const resultEl = document.getElementById('result');
+  const refId = document.getElementById('ref-id');
+  const refQuestion = document.getElementById('ref-question');
+  const outSummary = document.getElementById('out-summary');
+  const outPoints = document.getElementById('out-points');
+  const outSources = document.getElementById('out-sources');
+  const logList = document.getElementById('log-list');
+  const logEmpty = document.getElementById('log-empty');
+  const logCount = document.getElementById('log-count');
+  const exportBtn = document.getElementById('export-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const copyBtn = document.getElementById('copy-btn');
+  const STORAGE_KEY = 'research-log-entries';
+
+  function pad(n){ return String(n).padStart(3,'0'); }
+
+  function domainOf(url){
+    try{ return new URL(url).hostname.replace(/^www\./,''); }
+    catch(e){ return ''; }
+  }
+
+  function renderResult(entry){
+    refId.textContent = 'REF-' + pad(entry.id);
+    refQuestion.textContent = entry.question;
+    outSummary.textContent = entry.summary;
+
+    outPoints.innerHTML = '';
+    (entry.points || []).forEach(p => {
+      const li = document.createElement('li');
+      li.textContent = p;
+      outPoints.appendChild(li);
+    });
+
+    outSources.innerHTML = '';
+    if (entry.sources && entry.sources.length){
+      entry.sources.forEach(s => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = s.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = s.title || s.url;
+        const domain = document.createElement('span');
+        domain.className = 'domain';
+        domain.textContent = domainOf(s.url);
+        li.appendChild(a);
+        li.appendChild(domain);
+        outSources.appendChild(li);
+      });
+    } else {
+      const li = document.createElement('li');
+      li.textContent = 'No linked sources returned for this query.';
+      outSources.appendChild(li);
+    }
+
+    resultEl.classList.add('active');
+  }
+
+  function renderLog(){
+    logCount.textContent = state.log.length + (state.log.length === 1 ? ' entry' : ' entries');
+    exportBtn.disabled = !state.log.length;
+    clearBtn.disabled = !state.log.length;
+    copyBtn.disabled = !state.log.length;
+    logList.innerHTML = '';
+    if (!state.log.length){
+      logList.appendChild(logEmpty);
+      return;
+    }
+    [...state.log].reverse().forEach(entry => {
+      const row = document.createElement('div');
+      row.className = 'log-entry';
+      row.innerHTML = `
+        <div class="log-id">REF-${pad(entry.id)}</div>
+        <div class="log-body">
+          <p class="log-q">${escapeHtml(entry.question)}</p>
+          <p class="log-s">${escapeHtml(entry.summary)}</p>
+          <div class="log-time">${entry.time}</div>
+        </div>
+      `;
+      row.addEventListener('click', () => renderResult(entry));
+      logList.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  function setLoading(isLoading, msg){
+    submitBtn.disabled = isLoading;
+    input.disabled = isLoading;
+    statusEl.classList.toggle('active', isLoading);
+    if (msg) statusText.textContent = msg;
+  }
+
+  function showError(msg){
+    errorBox.textContent = msg;
+    errorBox.classList.add('active');
+  }
+
+  function clearError(){
+    errorBox.classList.remove('active');
+    errorBox.textContent = '';
+  }
+
+  function extractJson(text){
+    let cleaned = text.trim();
+    cleaned = cleaned.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start === -1 || end === -1) throw new Error('No JSON object found in response.');
+    return JSON.parse(cleaned.slice(start, end + 1));
+  }
+
+  const SYSTEM_PROMPT = `You are a research assistant supporting a project manager who oversees software and hardware installations at correctional facilities (jails and prisons), and who manages training for correctional officers and administrative staff learning new systems.
+
+Focus areas:
+1. Instructional design and adult learning best practices for staff training, particularly in high-security, shift-based, mixed tech-literacy environments.
+2. Training material design: job aids, quick reference guides, video versus in-person instruction, retention and reinforcement.
+3. Technology installation and deployment best practices in secure or institutional settings: rollout sequencing, change management, hardware and software cutover, minimizing disruption to facility operations.
+
+Use the web_search tool to find current, credible sources: corrections agencies, corrections trade publications, instructional design research, enterprise change management resources, and relevant vendor or case study material. Prioritize authoritative and recent sources.
+
+After researching, respond with ONLY a single JSON object. No markdown formatting, no code fences, no preamble or explanation outside the JSON. Match exactly this schema:
+{"summary": "2-4 sentence direct answer to the question, professional tone, no filler", "key_points": ["3-5 short, concrete, actionable points"], "sources": [{"title": "source title", "url": "source url"}]}
+
+Include 3-6 real sources with working URLs drawn from your search results. Do not use em dashes.`;
+
+  async function runResearch(question){
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: question }],
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }]
+      })
+    });
+
+    if (!response.ok){
+      throw new Error('Request failed with status ' + response.status);
+    }
+
+    const data = await response.json();
+    const textBlocks = (data.content || [])
+      .filter(item => item.type === 'text')
+      .map(item => item.text)
+      .join('\n');
+
+    if (!textBlocks.trim()){
+      throw new Error('No answer text returned.');
+    }
+
+    return extractJson(textBlocks);
+  }
+
+  async function handleSubmit(){
+    const question = input.value.trim();
+    if (!question) return;
+    clearError();
+    setLoading(true, 'Searching sources...');
+
+    try{
+      const parsed = await runResearch(question);
+      const entry = {
+        id: state.log.length + 1,
+        question,
+        summary: parsed.summary || 'No summary returned.',
+        points: parsed.key_points || [],
+        sources: parsed.sources || [],
+        time: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      };
+      state.log.push(entry);
+      renderResult(entry);
+      renderLog();
+      input.value = '';
+      await saveLog();
+    } catch(err){
+      showError('Could not complete this search: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveLog(){
+    try{
+      const res = await window.storage.set(STORAGE_KEY, JSON.stringify(state.log), false);
+      if (!res) console.error('Log save returned no result.');
+    } catch(err){
+      console.error('Log save failed:', err);
+      showError('Your search saved to this screen, but could not be saved for next time. Export to Word if you want to keep it.');
+    }
+  }
+
+  async function loadLog(){
+    setLoading(true, 'Loading saved research...');
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      if (res && res.value){
+        const parsed = JSON.parse(res.value);
+        if (Array.isArray(parsed)) state.log = parsed;
+      }
+    } catch(err){
+      // No saved log yet for this artifact; start empty.
+    } finally {
+      setLoading(false);
+      renderLog();
+    }
+  }
+
+  let clearArmed = false;
+  let clearTimer = null;
+  async function handleClear(){
+    if (!state.log.length) return;
+    if (!clearArmed){
+      clearArmed = true;
+      clearBtn.textContent = 'Confirm Clear';
+      clearTimer = setTimeout(() => {
+        clearArmed = false;
+        clearBtn.textContent = 'Clear Log';
+      }, 3000);
+      return;
+    }
+    clearTimeout(clearTimer);
+    clearArmed = false;
+    clearBtn.textContent = 'Clear Log';
+    state.log = [];
+    resultEl.classList.remove('active');
+    await saveLog();
+    renderLog();
+  }
+
+  submitBtn.addEventListener('click', handleSubmit);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSubmit();
+  });
+  clearBtn.addEventListener('click', handleClear);
+
+  function exportToWord(){
+    if (!state.log.length) return;
+
+    const todayStr = new Date().toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
+
+    const entriesHtml = state.log.map(entry => {
+      const pointsHtml = (entry.points || [])
+        .map(p => `<li>${escapeHtml(p)}</li>`).join('');
+      const sourcesHtml = (entry.sources || []).length
+        ? entry.sources.map(s => `<li><a href="${s.url}">${escapeHtml(s.title || s.url)}</a></li>`).join('')
+        : '<li>No linked sources returned for this query.</li>';
+
+      return `
+        <div style="margin-bottom:28px;">
+          <p style="font-family:'Courier New',monospace;font-size:10pt;color:#A9793B;margin:0 0 2px;">REF-${pad(entry.id)} &nbsp;&bull;&nbsp; ${entry.time}</p>
+          <h2 style="font-family:Georgia,serif;font-size:14pt;margin:0 0 8px;color:#1E2328;">${escapeHtml(entry.question)}</h2>
+
+          <p style="font-family:Calibri,Arial,sans-serif;font-size:9pt;text-transform:uppercase;letter-spacing:1px;color:#9AA0A6;margin:10px 0 4px;">Summary</p>
+          <p style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5;margin:0 0 10px;">${escapeHtml(entry.summary)}</p>
+
+          <p style="font-family:Calibri,Arial,sans-serif;font-size:9pt;text-transform:uppercase;letter-spacing:1px;color:#9AA0A6;margin:10px 0 4px;">Key Points</p>
+          <ul style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5;margin:0 0 10px;padding-left:20px;">${pointsHtml}</ul>
+
+          <p style="font-family:Calibri,Arial,sans-serif;font-size:9pt;text-transform:uppercase;letter-spacing:1px;color:#9AA0A6;margin:10px 0 4px;">Sources</p>
+          <ul style="font-family:Calibri,Arial,sans-serif;font-size:10pt;line-height:1.5;margin:0;padding-left:20px;">${sourcesHtml}</ul>
+        </div>
+        <hr style="border:none;border-top:1px solid #DEDBD2;margin:0 0 28px;">
+      `;
+    }).join('');
+
+    const doc = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8">
+        <title>Research Log</title>
+        <!--[if gte mso 9]>
+        <xml>
+          <w:WordDocument>
+            <w:View>Print</w:View>
+            <w:Zoom>100</w:Zoom>
+          </w:WordDocument>
+        </xml>
+        <![endif]-->
+      </head>
+      <body style="margin:40px;">
+        <p style="font-family:'Courier New',monospace;font-size:9pt;letter-spacing:1px;text-transform:uppercase;color:#A9793B;margin:0 0 4px;">Research Console</p>
+        <h1 style="font-family:Georgia,serif;font-size:20pt;margin:0 0 4px;color:#1E2328;">Staff Training &amp; Installation Research Log</h1>
+        <p style="font-family:Calibri,Arial,sans-serif;font-size:10pt;color:#565F68;margin:0 0 24px;">Exported ${todayStr} &nbsp;&bull;&nbsp; ${state.log.length} ${state.log.length === 1 ? 'entry' : 'entries'}</p>
+        <hr style="border:none;border-top:1px solid #DEDBD2;margin:0 0 24px;">
+        ${entriesHtml}
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(['\ufeff', doc], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'research-log-' + new Date().toISOString().slice(0,10) + '.doc';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  exportBtn.addEventListener('click', exportToWord);
+
+  const modalOverlay = document.getElementById('modal-overlay');
+  const modalTextarea = document.getElementById('modal-textarea');
+  const modalStatus = document.getElementById('modal-status');
+  const modalClose = document.getElementById('modal-close');
+  const modalCopyBtn = document.getElementById('modal-copy-btn');
+
+  function buildLogText(){
+    const text = state.log.map(entry => {
+      const points = (entry.points || []).map(p => '  - ' + p).join('\n');
+      const sources = (entry.sources || []).length
+        ? entry.sources.map(s => '  - ' + (s.title || s.url) + ' (' + s.url + ')').join('\n')
+        : '  - No linked sources returned for this query.';
+      return [
+        'REF-' + pad(entry.id) + '  |  ' + entry.time,
+        'Q: ' + entry.question,
+        'Summary: ' + entry.summary,
+        'Key Points:',
+        points,
+        'Sources:',
+        sources
+      ].join('\n');
+    }).join('\n\n---\n\n');
+
+    return 'Research Log (' + state.log.length + (state.log.length === 1 ? ' entry' : ' entries') + ')\n\n' + text;
+  }
+
+  function openCopyModal(text, statusMsg){
+    modalTextarea.value = text;
+    modalStatus.textContent = statusMsg;
+    modalOverlay.classList.add('active');
+    modalTextarea.focus();
+    modalTextarea.select();
+  }
+
+  function closeCopyModal(){
+    modalOverlay.classList.remove('active');
+  }
+
+  async function copyForChat(){
+    if (!state.log.length) return;
+    const text = buildLogText();
+
+    let autoCopied = false;
+    try{
+      if (navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(text);
+        autoCopied = true;
+      }
+    } catch(err){
+      autoCopied = false;
+    }
+
+    if (autoCopied){
+      const original = copyBtn.textContent;
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => { copyBtn.textContent = original; }, 1800);
+    } else {
+      openCopyModal(text, 'Automatic copy is blocked here. Select all (Ctrl/Cmd+A) and copy (Ctrl/Cmd+C), then paste into your chat with Claude.');
+    }
+  }
+
+  modalCopyBtn.addEventListener('click', async () => {
+    modalTextarea.focus();
+    modalTextarea.select();
+    try{
+      if (navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(modalTextarea.value);
+        modalStatus.textContent = 'Copied. Paste it into your chat with Claude.';
+        return;
+      }
+    } catch(err){
+      // fall through to manual instructions below
+    }
+    document.execCommand && document.execCommand('copy');
+    modalStatus.textContent = 'Text selected. Press Ctrl/Cmd+C to copy, then paste into your chat with Claude.';
+  });
+
+  modalClose.addEventListener('click', closeCopyModal);
+  modalOverlay.addEventListener('click', (e) => {
+    if (e.target === modalOverlay) closeCopyModal();
+  });
+
+  copyBtn.addEventListener('click', copyForChat);
+
+  loadLog();
+</script>
+</body>
+</html>
